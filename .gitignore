@@ -1,0 +1,13 @@
+# Entornos y dependencias
+venv/
+backend/venv/
+node_modules/
+frontend/node_modules/
+
+# Base de datos local y archivos temporales
+db.sqlite3
+backend/db.sqlite3
+__pycache__/
+*.pyc
+.DS_Store
+dist/
