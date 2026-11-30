@@ -1,0 +1,25 @@
+import type { Lead, Interaccion } from "../types/crm";
+
+export const INITIAL_LEADS: Lead[] = [
+  { id: 1, nombre: "María Fernanda López", correo: "maria.lopez@correo.com", telefono: "88441122", interes: "2 kilos personalizados (Fresa, Vainilla, Chocolate)", mensaje: "Entrega en Barrio Sutiaba el sábado", fuente: "instagram", estado: "nuevo", asignado_a: "vendedor1", creado_en: "2026-11-28T10:15:00Z" },
+  { id: 2, nombre: "Carlos Alberto Ruiz", correo: "cruiz@ejemplo.com", telefono: "87654321", interes: "Kilo familiar 4 sabores con toppings", mensaje: "Consulta tarifa de delivery en León centro", fuente: "landing_web", estado: "contactado", asignado_a: "vendedor1", creado_en: "2026-11-27T14:30:00Z" },
+  { id: 3, nombre: "Andrea Sofía Martínez", correo: "andrea.mtz@correo.com", telefono: "89123456", interes: "3 kilos para cumpleaños infantil", mensaje: "Cotizar descuento por volumen", fuente: "whatsapp", estado: "cotizado", asignado_a: "vendedor1", creado_en: "2026-11-27T09:00:00Z" },
+  { id: 4, nombre: "José Manuel García", correo: "jgarcia@ejemplo.com", telefono: "84556677", interes: "1 kilo Cookies & Cream, Chocolate y Café", mensaje: "Pedido confirmado para domingo", fuente: "landing_web", estado: "ganado", asignado_a: "vendedor1", creado_en: "2026-11-26T16:45:00Z" },
+  { id: 5, nombre: "Lucía Elena Vargas", correo: "lucia.vargas@correo.com", telefono: "83221100", interes: "1 kilo sabores frutales", mensaje: "Vive fuera del área urbana (La Paz Centro)", fuente: "facebook", estado: "perdido", asignado_a: "vendedor1", creado_en: "2026-11-26T11:20:00Z" },
+  { id: 6, nombre: "Fernando José Morales", correo: "fmorales@ejemplo.com", telefono: "86778899", interes: "2 kilos con maní y chispas", mensaje: "Para reunión familiar en Guadalupe", fuente: "referido", estado: "ganado", asignado_a: "vendedor1", creado_en: "2026-11-25T18:10:00Z" },
+  { id: 7, nombre: "Gabriela Castillo", correo: "gcastillo@correo.com", telefono: "85443322", interes: "Kilo personalizado 3 sabores", mensaje: "Pregunta si tienen sirope de caramelo", fuente: "instagram", estado: "contactado", asignado_a: "vendedor1", creado_en: "2026-11-25T13:05:00Z" },
+  { id: 8, nombre: "Ricardo Antonio Pérez", correo: "rperez@ejemplo.com", telefono: "88990011", interes: "4 kilos para evento corporativo", mensaje: "Necesita factura y entrega puntual", fuente: "landing_web", estado: "cotizado", asignado_a: "admin", creado_en: "2026-11-24T15:50:00Z" },
+  { id: 9, nombre: "Valeria Mendoza", correo: "vmendoza@correo.com", telefono: "81239876", interes: "1 kilo Vainilla, Fresa y Coco", mensaje: "Consulta horarios de atención", fuente: "whatsapp", estado: "nuevo", asignado_a: "vendedor1", creado_en: "2026-11-24T10:00:00Z" },
+  { id: 10, nombre: "Diego Armando Solís", correo: "dsolis@ejemplo.com", telefono: "82345678", interes: "2 kilos variados", mensaje: "Entrega en Reparto San Juan", fuente: "facebook", estado: "ganado", asignado_a: "vendedor1", creado_en: "2026-11-23T17:25:00Z" },
+  { id: 11, nombre: "Paola Cristina Ortiz", correo: "portiz@correo.com", telefono: "87112233", interes: "Kilo 4 sabores con galleta triturada", mensaje: "Vio anuncio en historias", fuente: "instagram", estado: "nuevo", asignado_a: "vendedor1", creado_en: "2026-11-23T12:40:00Z" },
+  { id: 12, nombre: "Héctor Luis Navarro", correo: "hnavarro@ejemplo.com", telefono: "86554433", interes: "1 kilo Chocolate y Café", mensaje: "Solicita métodos de pago", fuente: "landing_web", estado: "contactado", asignado_a: "vendedor1", creado_en: "2026-11-22T14:15:00Z" },
+  { id: 13, nombre: "Sofía Alejandra Reyes", correo: "sreyes@correo.com", telefono: "84998877", interes: "2 kilos para graduación", mensaje: "Cotización enviada por WhatsApp", fuente: "whatsapp", estado: "cotizado", asignado_a: "admin", creado_en: "2026-11-22T09:30:00Z" },
+  { id: 14, nombre: "Manuel Esteban Silva", correo: "msilva@ejemplo.com", telefono: "83776655", interes: "1 kilo personalizado", mensaje: "Recomendado por cliente frecuente", fuente: "referido", estado: "nuevo", asignado_a: "vendedor1", creado_en: "2026-11-21T16:00:00Z" },
+  { id: 15, nombre: "Camila Beatriz Zeledón", correo: "czeledon@correo.com", telefono: "89001122", interes: "1 kilo Fresa, Vainilla, Cookies & Cream", mensaje: "Pedido entregado sin novedad", fuente: "instagram", estado: "ganado", asignado_a: "vendedor1", creado_en: "2026-11-21T11:10:00Z" }
+];
+
+export const INITIAL_INTERACCIONES: Interaccion[] = [
+  { id: 1, lead_id: 1, tipo: "whatsapp", nota: "Se envió catálogo de sabores y disponibilidad para el sábado.", fecha: "2026-11-28T11:00:00Z", registrado_por: "vendedor1" },
+  { id: 2, lead_id: 2, tipo: "whatsapp", nota: "Se confirmó cobertura en León centro y tarifa de envío.", fecha: "2026-11-27T15:00:00Z", registrado_por: "vendedor1" },
+  { id: 3, lead_id: 3, tipo: "llamada", nota: "Se cotizaron 3 kilos a C$ 480 c/u más toppings.", fecha: "2026-11-27T10:30:00Z", registrado_por: "vendedor1" }
+];

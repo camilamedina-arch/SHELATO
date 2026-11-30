@@ -1,0 +1,30 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+body { background-color: #FFF7E8; color: #142F59; }
+.navbar { background: #142F59; color: #FFF7E8; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.navbar h1 { font-size: 1.3rem; letter-spacing: 0.5px; }
+.nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+.nav-links button { background: transparent; border: 1px solid #FFF7E8; color: #FFF7E8; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+.nav-links button.active, .nav-links button:hover { background: #F8B923; color: #142F59; border-color: #F8B923; font-weight: bold; }
+.container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+.card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(20,47,89,0.08); margin-bottom: 20px; }
+.login-box { max-width: 400px; margin: 70px auto; background: #fff; padding: 32px; border-radius: 14px; box-shadow: 0 4px 16px rgba(20,47,89,0.12); }
+.form-group { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+input, select, textarea { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; width: 100%; }
+.btn-primary { background: #142F59; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+.btn-secondary { background: #e2e8f0; color: #142F59; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+th { background: #f8fafc; color: #142F59; }
+.badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+.badge-nuevo { background: #F8B923; color: #142F59; }
+.badge-contactado { background: #dbeafe; color: #1e40af; }
+.badge-cotizado { background: #fce7f3; color: #9d174d; }
+.badge-ganado { background: #36B7A5; color: #fff; }
+.badge-perdido { background: #fee2e2; color: #991b1b; }
+.error-msg { color: #b91c1c; font-size: 0.85rem; margin-top: 4px; }
+.metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.bar-row { margin-bottom: 12px; }
+.bar-bg { background: #e2e8f0; height: 18px; border-radius: 9px; overflow: hidden; margin-top: 4px; }
+.bar-fill { background: #142F59; height: 100%; transition: width 0.3s; }
