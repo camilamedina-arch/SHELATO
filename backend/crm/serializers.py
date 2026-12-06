@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Lead
+from .models import Lead, Interaccion
 
 
 class LeadSerializer(serializers.ModelSerializer):
@@ -23,3 +23,23 @@ class LeadSerializer(serializers.ModelSerializer):
         if len(value.strip()) < 8:
             raise serializers.ValidationError("El teléfono debe tener al menos 8 dígitos.")
         return value.strip()
+
+
+class InteraccionSerializer(serializers.ModelSerializer):
+    registrado_por_username = serializers.CharField(source="registrado_por.username", read_only=True)
+
+    class Meta:
+        model = Interaccion
+        fields = ["id", "lead", "registrado_por", "registrado_por_username", "tipo", "nota", "fecha"]
+        read_only_fields = ["id", "lead", "registrado_por", "registrado_por_username"]
+
+    def validate_nota(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError("La nota de la interacción no puede estar vacía.")
+        return value.strip()
+
+    def validate_tipo(self, value):
+        permitidos = ["llamada", "whatsapp", "correo", "reunion"]
+        if value not in permitidos:
+            raise serializers.ValidationError(f"Tipo inválido. Opciones permitidas: {', '.join(permitidos)}.")
+        return value

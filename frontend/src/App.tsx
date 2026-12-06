@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import { crmService } from "./services/api";
-import type { EstadoLead, FuenteLead, Interaccion, Lead, TipoInteraccion } from "./types/crm";
+import type { EstadoLead, FuenteLead, Interaccion, Lead, MetricasResponse, TipoInteraccion } from "./types/crm";
 
 type Vista = "listado" | "formulario" | "detalle" | "metricas";
 
 export function App() {
   const [token, setToken] = useState<string | null>(localStorage.getItem("token"));
   const [username, setUsername] = useState("vendedor1");
-  const [password, setPassword] = useState("123456");
+  const [password, setPassword] = useState("Shelato2026*");
   const [loginError, setLoginError] = useState("");
 
   const [vista, setVista] = useState<Vista>("listado");
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [metricas, setMetricas] = useState<MetricasResponse | null>(null);
   const [filtroEstado, setFiltroEstado] = useState("");
   const [filtroFuente, setFiltroFuente] = useState("");
   const [busqueda, setBusqueda] = useState("");
@@ -21,24 +22,38 @@ export function App() {
   const [interacciones, setInteracciones] = useState<Interaccion[]>([]);
   const [editId, setEditId] = useState<number | null>(null);
 
-  // Formulario Lead
   const [formLead, setFormLead] = useState({
-    nombre: "", correo: "", telefono: "", interes: "", mensaje: "", fuente: "instagram" as FuenteLead, asignado_a: "vendedor1"
+    nombre: "", correo: "", telefono: "", interes: "", mensaje: "", fuente: "instagram" as FuenteLead
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  // Formulario Interacción
   const [tipoInt, setTipoInt] = useState<TipoInteraccion>("whatsapp");
   const [notaInt, setNotaInt] = useState("");
   const [errorInt, setErrorInt] = useState("");
 
   const cargarLeads = async () => {
-    const data = await crmService.getLeads({ estado: filtroEstado, fuente: filtroFuente, q: busqueda });
-    setLeads(data);
+    try {
+      const data = await crmService.getLeads({ estado: filtroEstado, fuente: filtroFuente, q: busqueda });
+      setLeads(data);
+    } catch {
+      setToken(null);
+    }
+  };
+
+  const cargarMetricas = async () => {
+    try {
+      const data = await crmService.getMetricas();
+      setMetricas(data);
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   useEffect(() => {
-    if (token) cargarLeads();
+    if (token) {
+      cargarLeads();
+      cargarMetricas();
+    }
   }, [token, filtroEstado, filtroFuente, busqueda]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -54,12 +69,14 @@ export function App() {
 
   const handleLogout = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("refresh_token");
+    localStorage.removeItem("username");
     setToken(null);
   };
 
   const abrirCrear = () => {
     setEditId(null);
-    setFormLead({ nombre: "", correo: "", telefono: "", interes: "", mensaje: "", fuente: "instagram", asignado_a: "vendedor1" });
+    setFormLead({ nombre: "", correo: "", telefono: "", interes: "", mensaje: "", fuente: "instagram" });
     setFormErrors({});
     setVista("formulario");
   };
@@ -68,7 +85,7 @@ export function App() {
     setEditId(lead.id);
     setFormLead({
       nombre: lead.nombre, correo: lead.correo, telefono: lead.telefono,
-      interes: lead.interes, mensaje: lead.mensaje, fuente: lead.fuente, asignado_a: lead.asignado_a
+      interes: lead.interes, mensaje: lead.mensaje || "", fuente: lead.fuente
     });
     setFormErrors({});
     setVista("formulario");
@@ -90,6 +107,7 @@ export function App() {
       await crmService.createLead(formLead);
     }
     await cargarLeads();
+    await cargarMetricas();
     setVista("listado");
   };
 
@@ -106,7 +124,10 @@ export function App() {
     if (!selectedLead) return;
     const actualizado = await crmService.updateEstado(selectedLead.id, nuevoEstado);
     setSelectedLead(actualizado);
+    const ints = await crmService.getInteracciones(selectedLead.id);
+    setInteracciones(ints);
     await cargarLeads();
+    await cargarMetricas();
   };
 
   const registrarInteraccion = async (e: React.FormEvent) => {
@@ -119,7 +140,6 @@ export function App() {
     await crmService.addInteraccion(selectedLead.id, {
       tipo: tipoInt,
       nota: notaInt,
-      fecha: new Date().toISOString(),
     });
     const ints = await crmService.getInteracciones(selectedLead.id);
     setInteracciones(ints);
@@ -127,7 +147,6 @@ export function App() {
     setErrorInt("");
   };
 
-  // RUTA PROTEGIDA: Si no hay token, muestra Login
   if (!token) {
     return (
       <div className="login-box">
@@ -136,11 +155,11 @@ export function App() {
         <form onSubmit={handleLogin}>
           <div className="form-group">
             <label>Usuario</label>
-            <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="vendedor1" />
+            <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="vendedor1 o admin_shelato" />
           </div>
           <div className="form-group">
             <label>Contraseña</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••" />
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Shelato2026*" />
           </div>
           {loginError && <p className="error-msg" style={{ marginBottom: 12 }}>{loginError}</p>}
           <button type="submit" className="btn-primary" style={{ width: "100%" }}>Iniciar sesión</button>
@@ -149,21 +168,20 @@ export function App() {
     );
   }
 
-  // Cálculo de métricas
-  const totalLeads = leads.length;
-  const ganados = leads.filter((l) => l.estado === "ganado").length;
-  const conversion = totalLeads ? ((ganados / totalLeads) * 100).toFixed(1) : "0.0";
+  const totalLeads = metricas?.total_leads ?? leads.length;
+  const ganados = metricas?.leads_ganados ?? leads.filter((l) => l.estado === "ganado").length;
+  const conversion = metricas?.tasa_conversion?.toFixed(1) ?? (totalLeads ? ((ganados / totalLeads) * 100).toFixed(1) : "0.0");
   const estados: EstadoLead[] = ["nuevo", "contactado", "cotizado", "ganado", "perdido"];
   const fuentes: FuenteLead[] = ["landing_web", "instagram", "whatsapp", "facebook", "referido"];
 
   return (
     <div>
       <nav className="navbar">
-        <h1>SHELATO CRM</h1>
+        <h1>SHELATO CRM <small style={{ fontSize: "0.75rem", fontWeight: "normal" }}>({localStorage.getItem("username") || username})</small></h1>
         <div className="nav-links">
           <button className={vista === "listado" ? "active" : ""} onClick={() => setVista("listado")}>Leads</button>
           <button className={vista === "formulario" ? "active" : ""} onClick={abrirCrear}>+ Nuevo Lead</button>
-          <button className={vista === "metricas" ? "active" : ""} onClick={() => setVista("metricas")}>Métricas</button>
+          <button className={vista === "metricas" ? "active" : ""} onClick={() => { cargarMetricas(); setVista("metricas"); }}>Métricas</button>
           <button onClick={handleLogout}>Cerrar sesión</button>
         </div>
       </nav>
@@ -297,7 +315,7 @@ export function App() {
               <h3 style={{ margin: "20px 0 12px" }}>Historial de Seguimiento ({interacciones.length})</h3>
               {interacciones.length === 0 ? <p>Aún no hay interacciones registradas.</p> : interacciones.map((i) => (
                 <div key={i.id} style={{ padding: 12, borderLeft: "4px solid #142F59", background: "#f8fafc", marginBottom: 8, borderRadius: 6 }}>
-                  <strong>{i.tipo.toUpperCase()}</strong> — <small>{new Date(i.fecha).toLocaleString()} ({i.registrado_por})</small>
+                  <strong>{i.tipo.replace("_", " ").toUpperCase()}</strong> — <small>{new Date(i.fecha).toLocaleString()} ({i.registrado_por})</small>
                   <p style={{ marginTop: 4 }}>{i.nota}</p>
                 </div>
               ))}
@@ -316,7 +334,7 @@ export function App() {
             <div className="card">
               <h3 style={{ marginBottom: 16 }}>Gráfico: Leads por Estado del Pipeline</h3>
               {estados.map((est) => {
-                const count = leads.filter((l) => l.estado === est).length;
+                const count = metricas?.por_estado?.[est] ?? leads.filter((l) => l.estado === est).length;
                 const pct = totalLeads ? Math.round((count / totalLeads) * 100) : 0;
                 return (
                   <div key={est} className="bar-row">
@@ -332,7 +350,7 @@ export function App() {
             <div className="card">
               <h3 style={{ marginBottom: 16 }}>Leads por Fuente de Captación</h3>
               {fuentes.map((f) => {
-                const count = leads.filter((l) => l.fuente === f).length;
+                const count = metricas?.por_fuente?.[f] ?? leads.filter((l) => l.fuente === f).length;
                 const pct = totalLeads ? Math.round((count / totalLeads) * 100) : 0;
                 return (
                   <div key={f} className="bar-row">

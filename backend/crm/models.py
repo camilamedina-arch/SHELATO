@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.utils import timezone
 
 
 class Lead(models.Model):
@@ -43,15 +44,16 @@ class Interaccion(models.Model):
         WHATSAPP = "whatsapp", "WhatsApp"
         CORREO = "correo", "Correo"
         REUNION = "reunion", "Reunión"
+        CAMBIO_ESTADO = "cambio_estado", "Cambio de estado"
 
     lead = models.ForeignKey(Lead, on_delete=models.CASCADE, related_name="interacciones")
     registrado_por = models.ForeignKey(User, on_delete=models.PROTECT, related_name="interacciones_registradas")
     tipo = models.CharField(max_length=20, choices=Tipo.choices)
     nota = models.TextField()
-    fecha = models.DateTimeField()
+    fecha = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        ordering = ["-fecha"]
+        ordering = ["fecha"] # Orden cronológico como pide la HU-06
 
     def __str__(self):
         return f"{self.get_tipo_display()} - {self.lead.nombre}"
