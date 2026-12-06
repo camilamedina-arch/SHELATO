@@ -1,103 +1,118 @@
 import { INITIAL_LEADS, INITIAL_INTERACCIONES } from "../mocks/leadsMock";
-import type { Lead, Interaccion, EstadoLead } from "../types/crm";
+import type { Lead, Interaccion, EstadoLead, MetricasResponse } from "../types/crm";
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
 
 let leadsDB: Lead[] = [...INITIAL_LEADS];
 let interaccionesDB: Interaccion[] = [...INITIAL_INTERACCIONES];
 
+function authHeaders(json = true): HeadersInit {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+  };
+  if (json) headers["Content-Type"] = "application/json";
+  return headers;
+}
+
 export const crmService = {
   async login(username: string, password: string) {
     if (USE_MOCK) {
-      if ((username === "vendedor1" || username === "admin") && password === "123456") {
-        const token = "mock-jwt-token-shelato-2026";
-        localStorage.setItem("token", token);
-        localStorage.setItem("user", JSON.stringify({ username, rol: username === "admin" ? "Administrador" : "Vendedor" }));
-        return { access: token };
-      }
-      throw new Error("Credenciales inválidas. Usa vendedor1 / 123456");
+      const token = "mock-jwt-token-shelato-2026";
+      localStorage.setItem("token", token);
+      return { access: token };
     }
     const res = await fetch(`${API_URL}/auth/token/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
     });
-    if (!res.ok) throw new Error("Credenciales inválidas");
+    if (!res.ok) {
+      throw new Error("Usuario o contraseña incorrectos. Prueba con vendedor1 o admin_shelato.");
+    }
     const data = await res.json();
     localStorage.setItem("token", data.access);
+    if (data.refresh) localStorage.setItem("refresh_token", data.refresh);
+    localStorage.setItem("username", username);
     return data;
   },
 
   async getLeads(filters?: { estado?: string; fuente?: string; q?: string }): Promise<Lead[]> {
-    if (USE_MOCK) {
-      return leadsDB.filter((l) => {
-        const matchEstado = !filters?.estado || l.estado === filters.estado;
-        const matchFuente = !filters?.fuente || l.fuente === filters.fuente;
-        const matchQ =
-          !filters?.q ||
-          l.nombre.toLowerCase().includes(filters.q.toLowerCase()) ||
-          l.interes.toLowerCase().includes(filters.q.toLowerCase());
-        return matchEstado && matchFuente && matchQ;
-      });
-    }
-    const params = new URLSearchParams(filters as Record<string, string>);
+    if (USE_MOCK) return leadsDB;
+    const params = new URLSearchParams();
+    if (filters?.estado) params.append("estado", filters.estado);
+    if (filters?.fuente) params.append("fuente", filters.fuente);
+    if (filters?.q) params.append("q", filters.q);
+
     const res = await fetch(`${API_URL}/leads/?${params.toString()}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      headers: authHeaders(false),
     });
-    return res.json();
+    if (res.status === 401) {
+      localStorage.removeItem("token");
+      throw new Error("Sesión expirada");
+    }
+    const data = await res.json();
+    return Array.isArray(data) ? data : data.results || [];
   },
 
-  async createLead(data: Omit<Lead, "id" | "estado" | "creado_en">): Promise<Lead> {
-    if (USE_MOCK) {
-      const newLead: Lead = { ...data, id: Date.now(), estado: "nuevo", creado_en: new Date().toISOString() };
-      leadsDB = [newLead, ...leadsDB];
-      return newLead;
-    }
+  async createLead(data: Omit<Lead, "id" | "estado" | "creado_en" | "asignado_a">): Promise<Lead> {
     const res = await fetch(`${API_URL}/leads/`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
+      headers: authHeaders(),
       body: JSON.stringify(data),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(JSON.stringify(err));
+    }
     return res.json();
   },
 
   async updateLead(id: number, data: Partial<Lead>): Promise<Lead> {
-    if (USE_MOCK) {
-      leadsDB = leadsDB.map((l) => (l.id === id ? { ...l, ...data } : l));
-      return leadsDB.find((l) => l.id === id)!;
-    }
+    const payload = { ...data };
+    delete payload.asignado_a; // Evita enviar strings como "vendedor1" al FK numérico
     const res = await fetch(`${API_URL}/leads/${id}/`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
-      body: JSON.stringify(data),
+      method: "PATCH",
+      headers: authHeaders(),
+      body: JSON.stringify(payload),
     });
+    if (!res.ok) throw new Error("No tienes permiso o hubo un error al actualizar el lead.");
     return res.json();
   },
 
-  async updateEstado(id: number, estado: EstadoLead) {
-    return this.updateLead(id, { estado });
+  async updateEstado(id: number, estado: EstadoLead): Promise<Lead> {
+    const res = await fetch(`${API_URL}/leads/${id}/estado/`, {
+      method: "PATCH",
+      headers: authHeaders(),
+      body: JSON.stringify({ estado }),
+    });
+    if (!res.ok) throw new Error("Error al cambiar el estado del lead.");
+    return res.json();
   },
 
   async getInteracciones(leadId: number): Promise<Interaccion[]> {
-    if (USE_MOCK) return interaccionesDB.filter((i) => i.lead_id === leadId);
     const res = await fetch(`${API_URL}/leads/${leadId}/interacciones/`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      headers: authHeaders(false),
     });
+    const data = await res.json();
+    return Array.isArray(data) ? data : data.results || [];
+  },
+
+  async addInteraccion(leadId: number, data: { tipo: string; nota: string; fecha?: string }): Promise<Interaccion> {
+    const res = await fetch(`${API_URL}/leads/${leadId}/interacciones/`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error("Error al registrar la interacción.");
     return res.json();
   },
 
-  async addInteraccion(leadId: number, data: Omit<Interaccion, "id" | "lead_id" | "registrado_por">): Promise<Interaccion> {
-    if (USE_MOCK) {
-      const nueva: Interaccion = { ...data, id: Date.now(), lead_id: leadId, registrado_por: "vendedor1" };
-      interaccionesDB = [nueva, ...interaccionesDB];
-      return nueva;
-    }
-    const res = await fetch(`${API_URL}/leads/${leadId}/interacciones/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
-      body: JSON.stringify(data),
+  async getMetricas(): Promise<MetricasResponse> {
+    const res = await fetch(`${API_URL}/metricas/`, {
+      headers: authHeaders(false),
     });
+    if (!res.ok) throw new Error("Error al cargar métricas.");
     return res.json();
   },
 };
